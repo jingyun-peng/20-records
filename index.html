@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>20岁·时光唱片</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        html, body {
+            height: 100%;
+            width: 100%;
+        }
+        body {
+            font-family: -apple-system, 'Helvetica Neue', sans-serif;
+            background-color: #000;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            transition: background-image 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .main-container {
+            max-width: 1000px;
+            width: 100%;
+            background: rgba(0, 0, 0, 0.25);
+            backdrop-filter: blur(2px);
+            border-radius: 30px;
+            box-shadow: 0 25px 40px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: row;
+            overflow: hidden;
+            position: relative;
+            color: white;
+        }
+        .sidebar {
+            width: 300px;
+            padding: 20px 10px;
+            overflow-y: auto;
+            max-height: 600px;
+            z-index: 3;
+        }
+        .sidebar h3 {
+            color: white;
+            margin-bottom: 15px;
+            padding-left: 10px;
+            font-size: 1.2rem;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+        .song-list {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .song-item {
+            display: flex;
+            align-items: center;
+            padding: 10px 12px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+            color: white;
+        }
+        .song-item:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        .song-item.playing {
+            background: rgba(212, 180, 140, 0.6);
+            color: white;
+            font-weight: bold;
+            border-color: #b38f5a;
+        }
+        .song-number {
+            width: 30px;
+            height: 30px;
+            background: rgba(179, 143, 90, 0.7);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+            font-size: 0.9rem;
+            flex-shrink: 0;
+        }
+        .song-info {
+            flex: 1;
+        }
+        .song-title {
+            font-size: 1rem;
+            font-weight: 500;
+        }
+        .song-memo {
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.7);
+            margin-top: 2px;
+        }
+        .song-item.playing .song-memo {
+            color: white;
+        }
+        
+        .record-area {
+            flex: 1;
+            padding: 30px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            z-index: 3;
+        }
+        /* 弹幕浮动层 */
+        .floating-words {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+            overflow: hidden;
+        }
+        .floating-words span {
+            position: absolute;
+            white-space: nowrap;
+            font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Dancing Script", cursive, sans-serif;
+            font-weight: 500;
+            text-shadow: 0 0 10px rgba(0,0,0,0.3);
+            opacity: 0; /* 初始隐藏 */
+            transform: translateX(100vw); /* 初始位置在右侧外 */
+            transition: opacity 0.3s;
+        }
+        @keyframes danmaku {
+            0% {
+                transform: translateX(100vw) translateY(0);
+            }
+            100% {
+                transform: translateX(-100vw) translateY(0);
+            }
+        }
+        .record-container {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            width: 100%;
+        }
+        .record {
+            width: 280px;
+            height: 280px;
+            margin: 0 auto 20px;
+            background: rgba(34, 34, 34, 0.4);
+            border-radius: 50%;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 5px solid rgba(179, 143, 90, 0.7);
+            transition: transform 0.3s ease;
+            cursor: pointer;
+        }
+        .record.playing {
+            animation: spin 5s linear infinite;
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.6);
+        }
+        @keyframes spin {
+            from { transform: rotate(0); }
+            to { transform: rotate(360deg); }
+        }
+        .record img {
+            width: 160px;
+            height: 160px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid rgba(224, 201, 166, 0.8);
+            cursor: pointer;
+        }
+        .now-playing {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: white;
+            margin: 10px 0;
+            min-height: 2rem;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+        .control-buttons {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin: 15px 0;
+        }
+        .control-btn {
+            background: rgba(179, 143, 90, 0.7);
+            border: none;
+            color: white;
+            font-size: 1.2rem;
+            padding: 12px 30px;
+            border-radius: 40px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 rgba(122, 90, 58, 0.6);
+            transition: all 0.1s;
+            font-weight: bold;
+            backdrop-filter: blur(2px);
+        }
+        .control-btn:active {
+            transform: translateY(4px);
+            box-shadow: none;
+        }
+        .birthday-message {
+            margin-top: 20px;
+            font-size: 1rem;
+            color: white;
+            font-style: italic;
+            text-align: center;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.9);
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            max-width: 90%;
+            max-height: 90%;
+            border-radius: 20px;
+            border: 5px solid #b38f5a;
+        }
+        .close {
+            position: absolute;
+            top: 20px;
+            right: 40px;
+            color: white;
+            font-size: 40px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .close:hover {
+            color: #b38f5a;
+        }
+        @media (max-width: 700px) {
+            .main-container {
+                flex-direction: column;
+            }
+            .sidebar {
+                width: 100%;
+                max-height: 300px;
+            }
+        }
+        audio {
+            display: none;
+        }
+    </style>
+</head>
+<body id="bodyBg">
+    <div class="main-container">
+        <div class="sidebar">
+            <h3>🎵 20岁生日快乐</h3>
+            <div class="song-list" id="songList"></div>
+        </div>
+        <div class="record-area">
+            <div class="floating-words" id="floatingWords"></div>
+            <div class="record-container">
+                <div class="record" id="recordDisc">
+                    <img src="https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/jay_01.jpg" id="recordImage" alt="唱片封面" onclick="openModal()">
+                </div>
+                <div class="now-playing" id="nowPlaying">点击歌曲开始播放</div>
+                <div class="control-buttons">
+                    <button class="control-btn" id="playPauseBtn">▶ 播放</button>
+                    <button class="control-btn" id="nextBtn">➡️ 下一首</button>
+                </div>
+                <div class="birthday-message" id="birthdayMessage">20岁 · 愿你继续自由地听歌、看演唱会、游世界、做自己 ✨</div>
+            </div>
+        </div>
+    </div>
+
+    <audio id="audioPlayer" preload="metadata"></audio>
+    <div id="imageModal" class="modal" onclick="closeModal()">
+        <span class="close" onclick="closeModal()">&times;</span>
+        <img class="modal-content" id="modalImage">
+    </div>
+
+    <script>
+        // ================= 配置区域（已替换所有阿里云URL） =================
+        const birthdayMessage = "20岁 · 愿你继续自由地听歌、看演唱会、游世界、做自己 ✨";
+        const floatingTexts = [
+            "20岁快乐", "永远自由", "去看更多演唱会", "🎂", "✨", 
+            "周杰伦", "陶喆", "邓紫棋", "你爱的歌", "继续奔跑",
+            "要开心", "平安喜乐", "闪闪发光", "🌟", "未来可期",
+            "每一天都精彩", "做最真实的自己", "被爱包围",
+            "生日快乐  天天开心", "步履不停", "尽兴生活",
+            "见面吧就现在", "🎧", "🥳","🎂🎂🎂", 
+            "舞台永不落幕", "enjoy", "保持幸福",
+            "耳机分你一半", "🎤", "旋律永不打烊", "🎶", "奔赴山海",
+            "歌声里长大", "💖", "热爱可抵岁月", "🔥", "单曲循环的温柔",
+            "把浪漫唱进风里", "💫", "下一站更好", "🚀", "勇敢做自己",
+            "快乐无上限", "🌈", "自在如风", "🍃", "把烦恼唱走",
+            "岁岁有歌听", "🎵", "青春热烈", "🥰", "碰杯敬青春", "🍻",
+            "20岁热烈而自由", "🎈", "万事顺意", "💛", "被美好环绕",
+            "吃好多好多蛋糕", "🍰", "永远有歌可唱", "🎼", "快乐加载100%",
+            "解锁20岁新地图", "🗺️", "烦恼清零快乐满格", "🧹", "永远做鲜活的自己",
+            "日子滚烫我们发光", "☀️", "听歌赶路不负韶华", "🛣️", "热烈拥抱这个世界",
+            "浪漫和热爱都别停", "💌", "20岁要更爱自己", "❤️", "演唱会前排见",
+            "耳机里的浪漫永不谢幕", "🎇", "把20岁过成喜欢的样子", "💓", "平安健康万事胜意",
+            "和喜欢的一切相遇", "💞", "青春没有标准答案", "📝", "笑口常开好运自来",
+            "奔赴下一场山海", "🌊", "20岁的风超甜", "🍬", "永远保持好奇心",
+            "在自己的节奏里发光", "💡", "所遇皆温柔所行皆坦途", "🛤️", "把快乐存满整个20岁",
+            "音乐和自由都属于你", "🎸", "20岁继续闪闪发光呀", "💫", "举杯敬二十岁的我们",
+            "生活处处是小惊喜", "🎁", "永远热烈永远尽享欢愉", "🎉", "听喜欢的歌见想见的人",
+            "20岁奔赴更耀眼的未来", "🌠", "前路浩浩荡荡万事皆可期待", "🚢",
+            "未来的路慢慢走慢慢优秀", "🥇", "把未来写进20岁的歌里", "📜",
+            "奔赴未来的每一场美好", "💫", "未来如星辰大海璀璨无边", "🌌",
+            "20岁向未来大胆出发", "🪽", "前程似锦绣万事皆顺意", "🧶",
+            "未来的日子温柔又闪亮", "💎", "以梦为马不负韶华不负己", "🐎",
+            "解锁未来N种精彩可能", "🔓", "20岁的未来自有无限风光", "🏞️",
+            "朝着热爱奔赴未来", "🔥", "未来的你会更棒呀", "💪",
+            "把过往珍藏向未来前行", "📦", "20岁与更好的自己碰面", "🤝",
+            "前路有光未来有歌", "🎶", "奔赴下一程山海与热爱", "⛰️",
+            "未来的每一天都值得期待", "🌟", "20岁的未来全是坦途", "🛣️",
+            "和未来撞个满怀", "💥", "把青春写进未来的序章", "📖",
+            "未来可期温柔可待", "💖", "20岁奔赴属于自己的未来", "🚀",
+            "愿未来既有前程可奔赴", "🌱", "亦有岁月可回首", "⏳",
+            "未来的舞台只属于你", "🎭", "20岁的未来闪闪发光", "✨"
+        ];
+        // 原始24首歌（完整列表）- 已替换所有阿里云URL
+        const fullSongs = [
+            // 周杰伦 8首（带 bgImage 字段）
+            { 
+                title: "爱在西元前", 
+                memo: "传说就成了永垂不朽的诗篇", 
+                file: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/songs/jay_01.mp3",
+                image: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/jay_01.jpg",
+                bgImage: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/jay_big01.jpg"
+            },
+            { 
+                title: "半岛铁盒", 
+                memo: "铁盒的序 变成了日记", 
+                file: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/songs/jay_02.mp3",
+                image: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/jay_02.jpg",
+                bgImage: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/jay_big02.jpg"
+            },
+            { 
+                title: "可爱女人", 
+                memo: "感谢地心引力让我碰到你", 
+                file: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/songs/jay_03.mp3",
+                image: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/jay_03.jpg",
+                bgImage: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/jay_big03.jpg"
+            },
+            { 
+                title: "晴天", 
+                memo: "你会等待还是离开", 
+                file: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/songs/jay_04.mp3",
+                image: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/jay_04.jpg",
+                bgImage: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/jay_big04.jpg"
+            },
+            { 
+                title: "说好的幸福呢", 
+                memo: "只是回忆的音乐盒还旋转着", 
+                file: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/songs/jay_05.mp3",
+                image: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/jay_05.jpg",
+                bgImage: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/jay_big05.jpg"
+            },
+            { 
+                title: "我落泪情绪零碎", 
+                memo: "情绪零碎", 
+                file: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/songs/jay_06.mp3",
+                image: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/jay_06.jpg",
+                bgImage: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/jay_big06.jpg"
+            },
+            { 
+                title: "一路向北", 
+                memo: "停止狼狈 就让错纯粹", 
+                file: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/songs/jay_07.mp3",
+                image: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/jay_07.jpg",
+                bgImage: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/jay_big07.jpg"
+            },
+            { 
+                title: "园游会", 
+                memo: "会有缘", 
+                file: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/songs/jay_08.mp3",
+                image: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/jay_08.jpg",
+                bgImage: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/jay_big08.jpg"
+            },
+            
+            // 陶喆 8首（无 bgImage）
+            { 
+                title: "Melody", 
+                memo: "谱了一段旋律没有句点", 
+                file: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/songs/davidtao_01.mp3",
+                image: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/davidtao_01.jpg"
+            },
+            { 
+                title: "二十二", 
+                memo: "只需要好好上学生活单纯没忧愁", 
+                file: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/songs/davidtao_02.mp3",
+                image: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/davidtao_02.jpg"
+            },
+            { 
+                title: "蝴蝶", 
+                memo: "陪我到天堂与地狱", 
+                file: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/songs/davidtao_03.mp3",
+                image: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/davidtao_03.jpg"
+            },
+            { 
+                title: "就是爱你", 
+                memo: "像绿洲给了沙漠", 
+                file: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/songs/davidtao_04.mp3",
+                image: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/davidtao_04.jpg"
+            },
+            { 
+                title: "流沙", 
+                memo: "明知该躲它 无法自拔", 
+                file: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/songs/davidtao_05.mp3",
+                image: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/davidtao_05.jpg"
+            },
+            { 
+                title: "普通朋友", 
+                memo: "等待 我随时随地在等待", 
+                file: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/songs/davidtao_06.mp3",
+                image: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/davidtao_06.jpg"
+            },
+            { 
+                title: "天天", 
+                memo: "天天说 天天说", 
+                file: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/songs/davidtao_07.mp3",
+                image: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/davidtao_07.jpg"
+            },
+            { 
+                title: "再见以前先说再见", 
+                memo: "也许该把门打开 风才能进来", 
+                file: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/songs/davidtao_08.mp3",
+                image: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/davidtao_08.jpg"
+            },
+            
+            // 邓紫棋 8首（无 bgImage）
+            { 
+                title: "倒数", 
+                memo: "一点一滴每一天珍惜", 
+                file: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/songs/gem_01.mp3",
+                image: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/gem_01.jpg"
+            },
+            { 
+                title: "多远都要在一起", 
+                memo: "爱总是身不由己", 
+                file: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/songs/gem_02.mp3",
+                image: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/gem_02.jpg"
+            },
+            { 
+                title: "光年之外", 
+                memo: "也许未来遥远在光年之外", 
+                file: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/songs/gem_03.mp3",
+                image: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/gem_03.jpg"
+            },
+            { 
+                title: "句号", 
+                memo: "意气慢慢风发 欲望聚沙成塔 价值慢慢分岔", 
+                file: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/songs/gem_04.mp3",
+                image: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/gem_04.jpg"
+            },
+            { 
+                title: "泡沫", 
+                memo: "追究什么对错 你的谎言", 
+                file: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/songs/gem_05.mp3",
+                image: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/gem_05.jpg"
+            },
+            { 
+                title: "唯一", 
+                memo: "那些我想说的没说的话", 
+                file: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/songs/gem_06.mp3",
+                image: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/gem_06.jpg"
+            },
+            { 
+                title: "喜欢你", 
+                memo: "像昨天 你共我", 
+                file: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/songs/gem_07.mp3",
+                image: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/gem_07.jpg"
+            },
+            { 
+                title: "再见", 
+                memo: "能否不要说再见", 
+                file: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/songs/gem_08.mp3",
+                image: "https://20-records-for-yuchang.oss-cn-hangzhou.aliyuncs.com/gem_08.jpg"
+            }
+        ];
+        // ================= 配置结束 =================
+
+        // 随机选取20首歌
+        function getRandom20Songs() {
+            const shuffled = [...fullSongs];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled.slice(0, 20);
+        }
+
+        let songs = getRandom20Songs();
+
+        // ---------- 弹幕生成（初始隐藏，位置在右侧外）----------
+        const floatingContainer = document.getElementById('floatingWords');
+        const colors = [
+            '#ffb3ba', '#ffdfba', '#ffffba', '#baffc9', '#bae1ff',
+            '#f5c6a0', '#d4a5a5', '#b0c4b1', '#f7d6e0', '#e3d7ff',
+            '#ffe6b3', '#c1e1c1', '#ffcccb', '#d5a6bd', '#b6d7a8'
+        ];
+        const floatingSpans = [];
+        const floatingCount = 30; // 弹幕数量
+
+        for (let i = 0; i < floatingCount; i++) {
+            let span = document.createElement('span');
+            span.textContent = floatingTexts[Math.floor(Math.random() * floatingTexts.length)];
+            span.style.top = Math.random() * 90 + 'vh';
+            span.style.fontSize = (16 + Math.floor(Math.random() * 20)) + 'px';
+            span.style.color = colors[Math.floor(Math.random() * colors.length)];
+            span.style.opacity = '0'; // 初始隐藏
+            // 存储随机时长和延迟
+            const duration = 10 + Math.random() * 10;
+            const delay = Math.random() * 5;
+            span.dataset.duration = duration;
+            span.dataset.delay = delay;
+            floatingContainer.appendChild(span);
+            floatingSpans.push(span);
+        }
+
+        let floatingStarted = false;
+        function activateFloatingWords() {
+            if (floatingStarted) return;
+            floatingStarted = true;
+            floatingSpans.forEach(span => {
+                span.style.animation = `danmaku ${span.dataset.duration}s linear infinite`;
+                span.style.animationDelay = span.dataset.delay + 's';
+                span.style.opacity = (0.5 + Math.random() * 0.3).toString();
+            });
+        }
+
+        document.getElementById('birthdayMessage').textContent = birthdayMessage;
+
+        // 渲染歌曲列表
+        const songListEl = document.getElementById('songList');
+        function renderSongList() {
+            songListEl.innerHTML = '';
+            songs.forEach((song, index) => {
+                const item = document.createElement('div');
+                item.className = 'song-item';
+                item.dataset.index = index;
+                item.innerHTML = `
+                    <div class="song-number">${index+1}</div>
+                    <div class="song-info">
+                        <div class="song-title">${song.title}</div>
+                        <div class="song-memo">${song.memo}</div>
+                    </div>
+                `;
+                item.addEventListener('click', () => playSong(index));
+                songListEl.appendChild(item);
+            });
+        }
+        renderSongList();
+
+        const bodyBg = document.getElementById('bodyBg');
+        const audio = document.getElementById('audioPlayer');
+        const recordDisc = document.getElementById('recordDisc');
+        const recordImage = document.getElementById('recordImage');
+        const nowPlaying = document.getElementById('nowPlaying');
+        const playPauseBtn = document.getElementById('playPauseBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        let currentIndex = -1;
+        let isPlaying = false;
+
+        function playSong(index) {
+            const song = songs[index];
+            
+            recordImage.src = song.image;
+            const bgSrc = song.bgImage ? song.bgImage : song.image;
+            bodyBg.style.backgroundImage = `url('${bgSrc}')`;
+            
+            if (isPlaying) {
+                audio.pause();
+            }
+            
+            audio.src = song.file;
+            audio.play().then(() => {
+                // 首次播放时激活弹幕
+                activateFloatingWords();
+
+                document.querySelectorAll('.song-item').forEach(el => el.classList.remove('playing'));
+                document.querySelectorAll('.song-item')[index].classList.add('playing');
+                recordDisc.classList.add('playing');
+                nowPlaying.textContent = `🎵 正在播放：${song.title}`;
+                playPauseBtn.textContent = '⏸️ 暂停';
+                isPlaying = true;
+                currentIndex = index;
+            }).catch(e => {
+                // 优化iOS播放提示
+                nowPlaying.textContent = '💡 点击页面任意位置后再播放哦（iOS限制）';
+                setTimeout(() => {
+                    nowPlaying.textContent = '点击歌曲开始播放';
+                }, 3000);
+            });
+        }
+
+        playPauseBtn.addEventListener('click', () => {
+            if (isPlaying) {
+                audio.pause();
+                recordDisc.classList.remove('playing');
+                playPauseBtn.textContent = '▶ 播放';
+                isPlaying = false;
+            } else {
+                if (currentIndex >= 0) {
+                    audio.play();
+                    recordDisc.classList.add('playing');
+                    playPauseBtn.textContent = '⏸️ 暂停';
+                    isPlaying = true;
+                } else {
+                    playSong(0);
+                }
+            }
+        });
+
+        // 下一首按钮逻辑
+        nextBtn.addEventListener('click', () => {
+            if (currentIndex >= 0) {
+                let nextIndex = (currentIndex + 1) % songs.length;
+                playSong(nextIndex);
+            } else {
+                playSong(0);
+            }
+        });
+
+        recordDisc.addEventListener('click', () => {
+            if (isPlaying) {
+                audio.pause();
+                recordDisc.classList.remove('playing');
+                playPauseBtn.textContent = '▶ 播放';
+                isPlaying = false;
+            } else {
+                if (currentIndex >= 0) {
+                    audio.play();
+                    recordDisc.classList.add('playing');
+                    playPauseBtn.textContent = '⏸️ 暂停';
+                    isPlaying = true;
+                }
+            }
+        });
+
+        audio.addEventListener('ended', () => {
+            recordDisc.classList.remove('playing');
+            nowPlaying.textContent = '播放结束';
+            playPauseBtn.textContent = '▶ 播放';
+            isPlaying = false;
+            document.querySelectorAll('.song-item').forEach(el => el.classList.remove('playing'));
+            currentIndex = -1;
+        });
+
+        let clickCount = 0;
+        let timer = null;
+        recordImage.addEventListener('click', (e) => {
+            e.stopPropagation();
+            clickCount++;
+            if (timer) clearTimeout(timer);
+            timer = setTimeout(() => {
+                clickCount = 0;
+            }, 2000);
+            
+            if (clickCount === 10) {
+                showEasterEgg();
+                clickCount = 0;
+                clearTimeout(timer);
+            }
+        });
+
+        function showEasterEgg() {
+            alert('🎉 恭喜你发现隐藏彩蛋！\n\n20岁的你，要继续自由地听歌、看演唱会、游世界、做自己。\n我会一直记得你所有的美好瞬间。');
+        }
+
+        const modal = document.getElementById('imageModal');
+        const modalImg = document.getElementById('modalImage');
+
+        window.openModal = function() {
+            modal.style.display = 'flex';
+            modalImg.src = recordImage.src;
+        }
+
+        window.closeModal = function() {
+            modal.style.display = 'none';
+        }
+
+        modal.addEventListener('click', function(e) {
+            if (e.target === modal) {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>
